@@ -186,7 +186,8 @@
     var PRODUCTS = window.SC_PRODUCTS || [];
     var TERMS = window.SC_TERMS || [];
     var suggBox = $('.sugg', search), grid = $('.search__grid', search), empty = $('.search__empty', search), countEl = $('[data-result-count]', search);
-    var esc = function (s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var fmt = function (n) { return 'PKR ' + Number(n).toLocaleString('en-US'); };
+  var esc = function (s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     var mark = function (text, q) {
       if (!q) return esc(text);
       var i = text.toLowerCase().indexOf(q.toLowerCase());
@@ -199,7 +200,7 @@
       var terms = TERMS.filter(function (t) { return !q || t[0].toLowerCase().indexOf(q.toLowerCase()) > -1; }).slice(0, 5);
       suggBox.innerHTML = terms.map(function (t) { return '<a href="collection.html"><span>' + icoSearch + '<span>' + mark(t[0], q) + '</span></span><small>' + esc(t[1]) + '</small></a>'; }).join('');
       var list = PRODUCTS.filter(function (p) { return !q || (p.name + ' ' + p.cat + ' ' + p.tags).toLowerCase().indexOf(q.toLowerCase()) > -1; });
-      grid.innerHTML = list.slice(0, 4).map(function (p) { return '<a href="product.html"><img src="' + p.img + '" alt="' + esc(p.name) + '" loading="lazy"><strong>' + mark(p.name, q) + '</strong><span>PKR [PRICE]</span></a>'; }).join('');
+      grid.innerHTML = list.slice(0, 4).map(function (p) { return '<a href="product.html"><img src="' + p.img + '" alt="' + esc(p.name) + '" loading="lazy"><strong>' + mark(p.name, q) + '</strong><span>' + fmt(p.price) + '</span></a>'; }).join('');
       if (countEl) countEl.textContent = list.length;
       var none = q && !list.length;
       empty.style.display = none ? 'block' : 'none';
@@ -222,12 +223,14 @@
      Bag (cart) — localStorage
   ------------------------------------------------------------------ */
   var bag = $('#bag');
-  var CART_KEY = 'sc-bag-v1';
+  var CART_KEY = 'sc-bag-v2';
+  var FREE_AT = 5000;
+  var fmt = function (n) { return 'PKR ' + Number(n).toLocaleString('en-US'); };
   var cart;
   try { cart = JSON.parse(localStorage.getItem(CART_KEY)); } catch (e) { cart = null; }
   if (!Array.isArray(cart)) cart = [
-    { id: 'kashmiri-panel', name: 'Kashmiri Panel Three-Piece', meta: 'Ivory / Kashmiri red · Size M', img: 'assets/img/kashmiri-panel.jpg', qty: 1 },
-    { id: 'emerald-formal', name: 'Emerald Silk Formal', meta: 'Emerald · Size S', img: 'assets/img/emerald-formal.jpg', qty: 1, low: 'Only 2 left in this size' }
+    { id: 'kashmiri-panel', name: 'Kashmiri Panel Three-Piece', meta: 'Ivory / Kashmiri red · Size M', img: 'assets/img/kashmiri-panel.jpg', price: 12490, qty: 1 },
+    { id: 'emerald-formal', name: 'Emerald Silk Formal', meta: 'Emerald · Size S', img: 'assets/img/emerald-formal.jpg', price: 22900, qty: 1, low: 'Only 2 left in this size' }
   ];
   function saveCart() { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) {} }
   function cartCount() { return cart.reduce(function (n, i) { return n + i.qty; }, 0); }
@@ -241,14 +244,18 @@
     var list = $('.bag__items', bag);
     list.innerHTML = cart.map(function (it, k) {
       return '<div class="bag-item"><img src="' + it.img + '" alt="' + it.name + '">' +
-        '<div class="bag-item__info"><div class="bag-item__top"><a href="product.html">' + it.name + '</a><span>PKR [PRICE]</span></div>' +
+        '<div class="bag-item__info"><div class="bag-item__top"><a href="product.html">' + it.name + '</a><span>' + fmt(it.price * it.qty) + '</span></div>' +
         '<span class="bag-item__meta">' + it.meta + '</span>' + (it.low ? '<span class="bag-item__low">' + it.low + '</span>' : '') +
         '<div class="bag-item__row"><div class="qty"><button type="button" aria-label="Decrease quantity" data-q="-1" data-k="' + k + '"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span aria-live="polite">' + it.qty + '</span>' +
         '<button type="button" aria-label="Increase quantity" data-q="1" data-k="' + k + '"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>' +
         '<button type="button" class="link-btn" data-rm="' + k + '"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg>Remove</button></div></div></div>';
     }).join('');
+    var sub = cart.reduce(function (t, i) { return t + i.price * i.qty; }, 0);
+    var st = $('[data-subtotal]', bag); if (st) st.textContent = fmt(sub);
+    var left = Math.max(0, FREE_AT - sub), msg = $('[data-free-msg]', bag);
+    if (msg) msg.innerHTML = left > 0 ? 'You are <strong>' + fmt(left) + '</strong> away from free delivery' : 'You have unlocked <strong>free delivery</strong>';
     var bar = $('.progress > div', bag);
-    if (bar) bar.style.width = Math.min(100, 40 + n * 16) + '%';
+    if (bar) bar.style.width = Math.min(100, Math.round(sub / FREE_AT * 100)) + '%';
   }
   function addToCart(item) {
     var found = cart.filter(function (i) { return i.id === item.id && i.meta === item.meta; })[0];
@@ -263,7 +270,7 @@
       if (rm) { cart.splice(+rm.dataset.rm, 1); saveCart(); renderCart(); }
     });
     var up = $('[data-upsell]', bag);
-    if (up) up.addEventListener('click', function () { addToCart({ id: 'floral-vine', name: 'Floral Vine Unstitched Set', meta: 'Unstitched · 3-Piece', img: 'assets/img/floral-vine-unstitched.jpg' }); toast('Added to bag'); });
+    if (up) up.addEventListener('click', function () { addToCart({ id: 'floral-vine', name: 'Floral Vine Unstitched Set', meta: 'Unstitched · 3-Piece', img: 'assets/img/floral-vine-unstitched.jpg', price: 7990 }); toast('Added to bag'); });
     var gift = $('.gift-btn', bag);
     if (gift) gift.addEventListener('click', function () { var n = $('.gift-note', bag); n.classList.toggle('is-open'); gift.setAttribute('aria-expanded', n.classList.contains('is-open')); if (n.classList.contains('is-open')) $('textarea', n).focus(); });
   }
@@ -528,7 +535,7 @@
     var add = $('[data-add]');
     if (add) add.addEventListener('click', function () {
       var size = $('[data-size-label]').textContent, col = $('[data-colour-label]').textContent;
-      addToCart({ id: 'kashmiri-panel', name: 'Kashmiri Panel Three-Piece', meta: col + ' · Size ' + size, img: mainImg.getAttribute('src'), qty: qv });
+      addToCart({ id: 'kashmiri-panel', name: 'Kashmiri Panel Three-Piece', meta: col + ' · Size ' + size, img: mainImg.getAttribute('src'), price: 12490, qty: qv });
       openOverlay(bag, { x: '100%' });
     });
     // accordions

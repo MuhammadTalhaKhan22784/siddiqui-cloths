@@ -17,5 +17,9 @@ Header with mega menus (hover or click), Dupattas dropdown, currency and account
 - `assets/fonts/` — Cormorant Garamond and Jost (SIL Open Font License), self-hosted
 - `assets/img/` — logo, product photos, hero banners (desktop and `-mobile` versions)
 
-## Placeholders to fill
-Search the HTML for square brackets: `[PRICE]`, `[AMOUNT]`, `[X]`, `[NUMBER]`, `[EMAIL ADDRESS]`, `[STORE ADDRESS]`, `[YEAR]`, `[INSTAGRAM HANDLE]`, `[TOTAL]`, `[SKU]`, `[FABRIC]`, `[CARE INSTRUCTIONS]`, `[HEIGHT]`, `[SIZE]`, `[LENGTH]`, and the size-guide measurements.
+## Sample content to replace
+All prices and contact details are realistic samples so the site looks complete. Replace before launch:
+- Prices — `PRICES` in the page HTML/cards and `price:` values in `assets/js/main.js` (cart totals and the free-delivery bar are calculated from them; threshold `FREE_AT = 5000`)
+- WhatsApp `+92 300 0000000` / `wa.me/923000000000`, email `hello@siddiquicloths.pk`, address `Main Boulevard, Gulberg III, Lahore`, Instagram `@siddiquicloths`, `EST. 2015`
+- Delivery 3–5 days, 7-day exchange, free delivery over PKR 5,000, sale "up to 40% off"
+- Product details (SKU, fabric, care, model size) and the size-guide measurements on `product.html`
